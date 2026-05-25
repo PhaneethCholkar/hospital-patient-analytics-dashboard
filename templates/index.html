@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareFlow // Hospital Patient Analytics Dashboard</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- CSS Style -->
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+    <!-- Chart.js and Lucide Icons CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">
+                    <i data-lucide="activity" class="pulse-icon"></i>
+                </div>
+                <div class="logo-text">
+                    <h2>CareFlow</h2>
+                    <span>HOSPITAL ANALYTICS</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <button class="nav-btn active" data-tab="dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Overview Dashboard</span>
+                </button>
+                <button class="nav-btn" data-tab="patients">
+                    <i data-lucide="users"></i>
+                    <span>Patient Directory</span>
+                </button>
+                <button class="nav-btn" data-tab="analytics">
+                    <i data-lucide="trending-up"></i>
+                    <span>Predictive Forecast</span>
+                </button>
+                <button class="nav-btn" data-tab="automation">
+                    <i data-lucide="bell-ring"></i>
+                    <span>Alerts & Reports</span>
+                </button>
+                <button class="nav-btn sql-tab-btn" data-tab="sql">
+                    <i data-lucide="database"></i>
+                    <span>SQL Console</span>
+                </button>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="db-indicator">
+                    <span class="dot-online"></span>
+                    <span>SQLite Connected</span>
+                </div>
+                <div class="system-time" id="clock">17:38:23</div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="main-header">
+                <div class="header-title">
+                    <h1>Clinical Operations Engine</h1>
+                    <p>Real-time admissions, patient risk profiling, and capacity management</p>
+                </div>
+                
+                <div class="header-actions">
+                    <div class="status-badge error" id="icu-warning-badge" style="display: none;">
+                        <i data-lucide="alert-triangle"></i>
+                        <span>ICU Alert</span>
+                    </div>
+                    <div class="occupancy-pill">
+                        <span class="label">Total Beds:</span>
+                        <span class="value" id="occupancy-ratio">42 / 60</span>
+                        <div class="progress-bar-mini">
+                            <div class="fill" id="occupancy-progress-bar" style="width: 70%"></div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Alerts Banner Ticker (Dynamic) -->
+            <div class="alerts-ticker-container" id="alerts-ticker-container" style="display: none;">
+                <div class="alert-ticker-icon">
+                    <i data-lucide="bell"></i>
+                </div>
+                <div class="alert-ticker-content" id="alerts-ticker-content">
+                    <!-- Dynamic Alert Messages -->
+                </div>
+            </div>
+
+            <!-- Tab: Dashboard -->
+            <section class="tab-content active" id="tab-dashboard">
+                <!-- Metrics Summary Cards -->
+                <div class="metrics-grid">
+                    <div class="metric-card glass">
+                        <div class="metric-header">
+                            <span class="title">Active Patients</span>
+                            <div class="icon-wrap bg-blue"><i data-lucide="bed-double"></i></div>
+                        </div>
+                        <div class="metric-value" id="metric-active-patients">0</div>
+                        <div class="metric-footer">
+                            <span class="subtext" id="metric-bed-status">0 / 60 beds occupied</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card glass">
+                        <div class="metric-header">
+                            <span class="title">Bed Occupancy Rate</span>
+                            <div class="icon-wrap bg-purple"><i data-lucide="percent"></i></div>
+                        </div>
+                        <div class="metric-value"><span id="metric-occupancy-rate">0</span>%</div>
+                        <div class="metric-footer">
+                            <span class="subtext" id="metric-occupancy-sub">Safe range (< 85%)</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card glass">
+                        <div class="metric-header">
+                            <span class="title">Average Wait Time</span>
+                            <div class="icon-wrap bg-yellow"><i data-lucide="clock"></i></div>
+                        </div>
+                        <div class="metric-value"><span id="metric-wait-time">0</span>m</div>
+                        <div class="metric-footer">
+                            <span class="subtext">Past 30-day average</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card glass">
+                        <div class="metric-header">
+                            <span class="title">Avg Treatment Duration</span>
+                            <div class="icon-wrap bg-green"><i data-lucide="calendar"></i></div>
+                        </div>
+                        <div class="metric-value"><span id="metric-stay-duration">0</span>d</div>
+                        <div class="metric-footer">
+                            <span class="subtext">Length of stay (historical)</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card glass">
+                        <div class="metric-header">
+                            <span class="title">Emergency Intake Rate</span>
+                            <div class="icon-wrap bg-red"><i data-lucide="heart-pulse"></i></div>
+                        </div>
+                        <div class="metric-value"><span id="metric-emergency-rate">0</span>%</div>
+                        <div class="metric-footer">
+                            <span class="subtext">Admissions from ER</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card glass">
+                        <div class="metric-header">
+                            <span class="title">Doctors on Duty</span>
+                            <div class="icon-wrap bg-cyan"><i data-lucide="stethoscope"></i></div>
+                        </div>
+                        <div class="metric-value" id="metric-doctors-count">0/0</div>
+                        <div class="metric-footer">
+                            <span class="subtext">Active clinical staff</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Charts Grid -->
+                <div class="charts-row">
+                    <!-- Admissions trend & forecast -->
+                    <div class="chart-card glass large">
+                        <div class="chart-header">
+                            <div>
+                                <h3>Patient Admissions & 14-Day Forecast</h3>
+                                <p>Holt's Double Exponential Smoothing Trend Line</p>
+                            </div>
+                            <div class="chart-legend">
+                                <span class="legend-item"><span class="color-dot history"></span> Historical</span>
+                                <span class="legend-item"><span class="color-dot forecast"></span> Forecast</span>
+                            </div>
+                        </div>
+                        <div class="chart-body">
+                            <canvas id="chart-admissions-forecast"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Ward Utilization -->
+                    <div class="chart-card glass">
+                        <div class="chart-header">
+                            <h3>Ward Occupancy Rates</h3>
+                            <p>Current patient volume vs bed capacity</p>
+                        </div>
+                        <div class="chart-body">
+                            <canvas id="chart-ward-utilization"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="charts-row">
+                    <!-- Disease breakdown -->
+                    <div class="chart-card glass">
+                        <div class="chart-header">
+                            <h3>Disease Distribution</h3>
+                            <p>Breakdown of active clinical cases</p>
+                        </div>
+                        <div class="chart-body doughnut-body">
+                            <canvas id="chart-disease-distribution"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Doctor workloads -->
+                    <div class="chart-card glass large">
+                        <div class="chart-header">
+                            <h3>Active Workload per Doctor</h3>
+                            <p>Patient assignments across active staff on-duty</p>
+                        </div>
+                        <div class="chart-body">
+                            <canvas id="chart-doctor-workload"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Patient Directory -->
+            <section class="tab-content" id="tab-patients">
+                <div class="directory-toolbar glass">
+                    <div class="filters-left">
+                        <div class="search-input-wrap">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="patient-search" placeholder="Search patients or diagnosis...">
+                        </div>
+                        
+                        <div class="filter-dropdown">
+                            <select id="patient-filter-ward">
+                                <option value="">All Wards</option>
+                                <option value="Ward A">Ward A</option>
+                                <option value="Ward B">Ward B</option>
+                                <option value="Ward C">Ward C</option>
+                                <option value="ICU">ICU</option>
+                                <option value="CCU">CCU</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-dropdown">
+                            <select id="patient-filter-risk">
+                                <option value="">All Risks</option>
+                                <option value="Low">Low Risk</option>
+                                <option value="Medium">Medium Risk</option>
+                                <option value="High">High Risk</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-dropdown">
+                            <select id="patient-filter-status">
+                                <option value="Admitted">Active Admissions</option>
+                                <option value="Discharged">Discharged Patients</option>
+                                <option value="">All Patient Records</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" id="btn-open-admit-modal">
+                        <i data-lucide="user-plus"></i>
+                        Admit Patient
+                    </button>
+                </div>
+
+                <div class="table-container glass">
+                    <table class="patient-table">
+                        <thead>
+                            <tr>
+                                <th>Patient Name</th>
+                                <th>Demographics</th>
+                                <th>Admission Date</th>
+                                <th>Ward</th>
+                                <th>Diagnosis</th>
+                                <th>Admission Type</th>
+                                <th>LACE Score</th>
+                                <th>Readmission Risk</th>
+                                <th>Status</th>
+                                <th class="text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="patient-table-body">
+                            <!-- Dynamic rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Tab: Predictive Forecast & Peak Analytics -->
+            <section class="tab-content" id="tab-analytics">
+                <div class="analytics-layout-grid">
+                    <div class="glass stats-report-panel">
+                        <div class="panel-header">
+                            <i data-lucide="line-chart"></i>
+                            <h3>Holt's Double Exponential Smoothing Forecast</h3>
+                        </div>
+                        <div class="panel-body">
+                            <p>This analytics module projects daily patient intake counts for the next 14 days based on the last 30 days of data. The mathematical model adapts to level and trend changes to forecast near-future volumes.</p>
+                            
+                            <div class="mathematics-box">
+                                <h4>Predictive Math Model</h4>
+                                <div class="formula">Level: $L_t = \alpha Y_t + (1 - \alpha)(L_{t-1} + T_{t-1})$</div>
+                                <div class="formula">Trend: $T_t = \beta (L_t - L_{t-1}) + (1 - \beta) T_{t-1}$</div>
+                                <div class="formula">Forecast: $F_{t+h} = L_t + h T_t$</div>
+                                <span class="smoothing-coeffs">Smoothing coefficients: &alpha; = 0.3, &beta; = 0.2</span>
+                            </div>
+
+                            <div class="forecast-alert-box warning">
+                                <i data-lucide="sparkles"></i>
+                                <div>
+                                    <strong>Predictive Resource Alert:</strong>
+                                    <p id="forecast-insight-msg">Analyzing data...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Peak analysis heatmap simulation -->
+                    <div class="glass peak-analysis-panel">
+                        <div class="panel-header">
+                            <i data-lucide="clock-4"></i>
+                            <h3>Peak Admissions Bottleneck Analysis</h3>
+                        </div>
+                        <div class="panel-body">
+                            <p>Based on historical audit data, peak patient intakes are analyzed by day-of-week and time-of-day. This assists clinical leads in staff allocation and scheduling.</p>
+                            
+                            <div class="peak-metrics-row">
+                                <div class="peak-sub-card">
+                                    <span class="label">Busiest Day</span>
+                                    <span class="val text-red">Monday</span>
+                                    <span class="desc">Avg. 18.4 Intakes</span>
+                                </div>
+                                <div class="peak-sub-card">
+                                    <span class="label">Peak Hour Shift</span>
+                                    <span class="val text-purple">14:00 - 17:00</span>
+                                    <span class="desc">ER Admissions spike</span>
+                                </div>
+                                <div class="peak-sub-card">
+                                    <span class="label">Staff Bottleneck Risk</span>
+                                    <span class="val text-yellow" id="bottleneck-risk-level">Moderate</span>
+                                    <span class="desc">Based on active on-duty</span>
+                                </div>
+                            </div>
+
+                            <h4>Admission Density Heatmap (by Weekday / Hours)</h4>
+                            <div class="heatmap-container">
+                                <!-- Heatmap headers -->
+                                <div class="heatmap-row headers">
+                                    <div class="heatmap-cell label">Day</div>
+                                    <div class="heatmap-cell">00-04</div>
+                                    <div class="heatmap-cell">04-08</div>
+                                    <div class="heatmap-cell">08-12</div>
+                                    <div class="heatmap-cell">12-16</div>
+                                    <div class="heatmap-cell">16-20</div>
+                                    <div class="heatmap-cell">20-24</div>
+                                </div>
+                                <div class="heatmap-row">
+                                    <div class="heatmap-cell label">Mon</div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-high"></div>
+                                    <div class="heatmap-cell val-critical"></div>
+                                    <div class="heatmap-cell val-high"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                </div>
+                                <div class="heatmap-row">
+                                    <div class="heatmap-cell label">Tue</div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                    <div class="heatmap-cell val-high"></div>
+                                    <div class="heatmap-cell val-high"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                </div>
+                                <div class="heatmap-row">
+                                    <div class="heatmap-cell label">Wed</div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                    <div class="heatmap-cell val-high"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                </div>
+                                <div class="heatmap-row">
+                                    <div class="heatmap-cell label">Thu</div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                    <div class="heatmap-cell val-high"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                </div>
+                                <div class="heatmap-row">
+                                    <div class="heatmap-cell label">Fri</div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-high"></div>
+                                    <div class="heatmap-cell val-high"></div>
+                                    <div class="heatmap-cell val-high"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                </div>
+                                <div class="heatmap-row">
+                                    <div class="heatmap-cell label">Sat</div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                </div>
+                                <div class="heatmap-row">
+                                    <div class="heatmap-cell label">Sun</div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                    <div class="heatmap-cell val-med"></div>
+                                    <div class="heatmap-cell val-low"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: Alerts & Reports -->
+            <section class="tab-content" id="tab-automation">
+                <div class="analytics-layout-grid">
+                    <!-- Daily report panel -->
+                    <div class="glass report-panel">
+                        <div class="panel-header">
+                            <i data-lucide="file-text"></i>
+                            <h3>Automated Daily Operations Report</h3>
+                        </div>
+                        <div class="panel-body">
+                            <p>Generate a complete operations audit snapshot. This aggregates standard SQL operational metrics and prints them to a report layout for administrative handoff.</p>
+                            
+                            <button class="btn btn-purple" id="btn-generate-report">
+                                <i data-lucide="refresh-cw"></i>
+                                Compile Operations Report
+                            </button>
+
+                            <div class="report-preview-container" id="report-preview-box" style="display: none;">
+                                <div class="report-actions">
+                                    <button class="btn btn-secondary btn-sm" id="btn-print-report">
+                                        <i data-lucide="printer"></i> Print / Save PDF
+                                    </button>
+                                </div>
+                                <div class="printable-report" id="report-print-content">
+                                    <!-- Dynamic report content -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Threshold alerts config -->
+                    <div class="glass alert-config-panel">
+                        <div class="panel-header">
+                            <i data-lucide="sliders"></i>
+                            <h3>Alert Rules Configuration</h3>
+                        </div>
+                        <div class="panel-body">
+                            <p>Customize real-time automated threshold warnings for clinical bottleneck prevention.</p>
+                            
+                            <div class="form-group">
+                                <label for="config-occupancy-warn">Occupancy Warning Threshold (%)</label>
+                                <input type="number" id="config-occupancy-warn" value="80">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="config-occupancy-crit">Occupancy Critical Threshold (%)</label>
+                                <input type="number" id="config-occupancy-crit" value="90">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="config-wait-limit">Wait Time Alert Limit (Minutes)</label>
+                                <input type="number" id="config-wait-limit" value="45">
+                            </div>
+
+                            <button class="btn btn-primary" id="btn-save-alert-rules">Save Threshold Rules</button>
+
+                            <h4 class="mt-20">Recent Alert Log (Resolvable)</h4>
+                            <div class="alert-log-list" id="alert-log-container">
+                                <!-- Dynamic alerts -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab: SQL Console -->
+            <section class="tab-content" id="tab-sql">
+                <div class="sql-container">
+                    <div class="sql-left-panel glass">
+                        <h3>Database Schema</h3>
+                        <p>Interact directly with SQLite by running SQL commands. The database consists of the following tables:</p>
+                        
+                        <div class="schema-tree">
+                            <div class="table-node">
+                                <strong>patients</strong> (ID, Name, Age, Gender, Comorbidities, Emergencies)
+                            </div>
+                            <div class="table-node">
+                                <strong>doctors</strong> (ID, Name, Specialization, Department, Status)
+                            </div>
+                            <div class="table-node font-bold">
+                                <strong>admissions</strong> (ID, Patient_ID, Doctor_ID, Admission_Date, Discharge_Date, Type, Severity, Ward, Wait_Time, Duration, Diagnosis, Status, LACE_Score, Risk)
+                            </div>
+                            <div class="table-node">
+                                <strong>alerts</strong> (ID, Timestamp, Type, Message, Status)
+                            </div>
+                            <div class="table-node">
+                                <strong>report_logs</strong> (ID, Timestamp, Report_Type, Summary_Data)
+                            </div>
+                        </div>
+
+                        <h4>Sample Preset Queries</h4>
+                        <div class="preset-queries">
+                            <button class="preset-query-btn" data-sql="SELECT * FROM doctors WHERE status = 'On Duty'">List On-Duty Doctors</button>
+                            <button class="preset-query-btn" data-sql="SELECT name, age, diagnosis, readmission_risk FROM patients p JOIN admissions a ON p.id = a.patient_id WHERE a.status = 'Admitted' AND a.readmission_risk = 'High'">High-Risk Active Admissions</button>
+                            <button class="preset-query-btn" data-sql="SELECT diagnosis, count(*) as patients FROM admissions GROUP BY diagnosis ORDER BY patients DESC">Admissions Count by Diagnosis</button>
+                            <button class="preset-query-btn" data-sql="SELECT ward, count(*) as count, avg(wait_time) as avg_wait FROM admissions WHERE status = 'Admitted' GROUP BY ward">Ward Load & Avg Wait Times</button>
+                        </div>
+                    </div>
+
+                    <div class="sql-editor-panel glass">
+                        <div class="editor-header">
+                            <h3>SQL Query Editor</h3>
+                            <button class="btn btn-secondary btn-sm" id="btn-reset-db">
+                                <i data-lucide="rotate-ccw"></i> Reset DB Seed
+                            </button>
+                        </div>
+                        
+                        <div class="editor-area">
+                            <textarea id="sql-query-input" placeholder="SELECT * FROM admissions WHERE status = 'Admitted' LIMIT 10;"></textarea>
+                        </div>
+
+                        <div class="editor-actions">
+                            <span class="warning-text"><i data-lucide="shield-alert"></i> Read-only mode enabled (SELECT / WITH only).</span>
+                            <button class="btn btn-primary" id="btn-execute-sql">
+                                <i data-lucide="play"></i> Execute Query
+                            </button>
+                        </div>
+
+                        <div class="sql-results-container" id="sql-results-box" style="display: none;">
+                            <div class="results-header">
+                                <h4>Query Output</h4>
+                                <span class="badge badge-purple" id="sql-results-count">0 rows returned</span>
+                            </div>
+                            <div class="results-table-wrapper">
+                                <table class="sql-results-table" id="sql-results-table">
+                                    <thead id="sql-results-thead"></thead>
+                                    <tbody id="sql-results-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal: Admit Patient Form -->
+    <div class="modal-overlay" id="admit-modal">
+        <div class="modal-content glass">
+            <div class="modal-header">
+                <h2>Admit New Patient</h2>
+                <button class="close-btn" id="btn-close-admit-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="admit-patient-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="admit-name">Patient Full Name</label>
+                            <input type="text" id="admit-name" required placeholder="e.g., Emily Rogers">
+                        </div>
+                        <div class="form-group">
+                            <label for="admit-age">Age</label>
+                            <input type="number" id="admit-age" required min="0" max="120" placeholder="e.g., 65">
+                        </div>
+                        <div class="form-group">
+                            <label for="admit-gender">Gender</label>
+                            <select id="admit-gender" required>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="admit-comorbidities">Comorbidities Count (0 - 5+)</label>
+                            <input type="number" id="admit-comorbidities" required min="0" max="10" value="0">
+                            <small>Number of chronic conditions (e.g. diabetes, hypertension)</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="admit-emergencies">Prior ER Visits (Past 6 Months)</label>
+                            <input type="number" id="admit-emergencies" required min="0" max="20" value="0">
+                            <small>Number of Emergency Dept visits in last 6 months</small>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="admit-type">Admission Type</label>
+                            <select id="admit-type" required>
+                                <option value="Emergency">Emergency</option>
+                                <option value="Planned">Planned</option>
+                                <option value="Referral">Referral</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="admit-severity">Clinical Severity</label>
+                            <select id="admit-severity" required>
+                                <option value="Low">Low</option>
+                                <option value="Moderate" selected>Moderate</option>
+                                <option value="High">High</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="admit-ward">Target Ward / Unit</label>
+                            <select id="admit-ward" required>
+                                <option value="Ward A">Ward A</option>
+                                <option value="Ward B">Ward B</option>
+                                <option value="Ward C">Ward C</option>
+                                <option value="ICU">ICU (Intensive Care)</option>
+                                <option value="CCU">CCU (Coronary Care)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="admit-diagnosis">Primary Diagnosis</label>
+                            <select id="admit-diagnosis" required>
+                                <option value="Pneumonia">Pneumonia</option>
+                                <option value="Heart Failure">Heart Failure</option>
+                                <option value="Stroke">Stroke</option>
+                                <option value="COPD Exacerbation">COPD Exacerbation</option>
+                                <option value="Diabetes Mellitus">Diabetes Mellitus</option>
+                                <option value="Sepsis">Sepsis</option>
+                                <option value="Myocardial Infarction">Myocardial Infarction</option>
+                                <option value="Urinary Tract Infection">Urinary Tract Infection</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="admit-doctor">Assigning Physician</label>
+                            <select id="admit-doctor" required>
+                                <!-- Dynamic -->
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="admit-wait">Wait Time (Minutes)</label>
+                            <input type="number" id="admit-wait" required min="0" value="15">
+                        </div>
+                    </div>
+
+                    <div class="admit-form-actions">
+                        <button type="button" class="btn btn-secondary" id="btn-cancel-admit">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Process Admission</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Patient Clinical Details & LACE Risk -->
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal-content glass details-modal-content">
+            <div class="modal-header">
+                <h2>Clinical Intelligence Profile</h2>
+                <button class="close-btn" id="btn-close-detail-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body" id="detail-modal-body">
+                <!-- Dynamic Content -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
